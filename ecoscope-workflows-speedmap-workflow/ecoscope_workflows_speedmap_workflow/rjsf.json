@@ -24,24 +24,20 @@
       "additionalProperties": false,
       "properties": {
         "since": {
+          "description": "Start of the movement analysis period.",
           "format": "date-time",
           "title": "Since",
           "type": "string",
-          "description": "Start of the movement analysis period.",
           "default": "2008-01-01T00:00:00.000Z"
         },
         "until": {
+          "description": "End of the movement analysis period.",
           "format": "date-time",
           "title": "Until",
-          "type": "string",
-          "description": "End of the movement analysis period."
+          "type": "string"
         },
         "timezone": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TimezoneInfo"
-            }
-          ],
+          "$ref": "#/$defs/TimezoneInfo",
           "default": null,
           "title": "Timezone"
         }
@@ -59,8 +55,8 @@
       "properties": {
         "data_source": {
           "$ref": "#/$defs/EarthRangerConnection",
-          "title": "",
-          "description": "Select one of your configured data sources."
+          "description": "Select one of your configured data sources.",
+          "title": ""
         }
       },
       "required": [
@@ -78,9 +74,9 @@
           "additionalProperties": false,
           "properties": {
             "subject_group_name": {
+              "description": "\u26a0\ufe0f The use of a group with mixed subtypes could lead to unexpected results",
               "title": "Subject Group Name",
               "type": "string",
-              "description": "\u26a0\ufe0f The use of a group with mixed subtypes could lead to unexpected results",
               "ecoscope:transform": [
                 {
                   "transformer": "EarthRangerEnumResolver",
@@ -93,10 +89,10 @@
             },
             "include_subject_additional": {
               "default": false,
-              "title": "Include Subject Additional",
-              "type": "boolean",
               "description": "Whether or not to include the subject's free-form `additional` JSON",
-              "ecoscope:advanced": true
+              "ecoscope:advanced": true,
+              "title": "Include Subject Additional",
+              "type": "boolean"
             }
           },
           "required": [
@@ -121,6 +117,7 @@
                   "index_name": "subject_name"
                 }
               ],
+              "description": "            Specify how the data should be grouped to create the views for your dashboard.\n            This field is optional; if left blank, all the data will appear in a single view.\n            ",
               "items": {
                 "anyOf": [
                   {
@@ -131,7 +128,6 @@
               },
               "title": " ",
               "type": "array",
-              "description": "            Specify how the data should be grouped to create the views for your dashboard.\n            This field is optional; if left blank, all the data will appear in a single view.\n            ",
               "ecoscope:transform": [
                 {
                   "transformer": "EarthRangerEnumResolver",
@@ -153,22 +149,35 @@
       "additionalProperties": false,
       "properties": {
         "trajectory_segment_filter": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/TrajectorySegmentFilter"
-            }
-          ],
+          "$ref": "#/$defs/TrajectorySegmentFilter",
           "default": {
             "min_length_meters": 0.001,
-            "max_length_meters": 100000,
-            "min_time_secs": 1,
-            "max_time_secs": 172800,
+            "max_length_meters": 100000.0,
+            "min_time_secs": 1.0,
+            "max_time_secs": 172800.0,
             "min_speed_kmhr": 0.01,
-            "max_speed_kmhr": 500
+            "max_speed_kmhr": 500.0
           },
-          "title": " ",
           "description": "Filter track data by setting limits on track segment length, duration, and speed. Segments outside these bounds are removed, reducing noise and to focus on meaningful movement patterns.",
-          "ecoscope:advanced": true
+          "ecoscope:advanced": true,
+          "title": " "
+        },
+        "trajectory_segment_filter_overrides": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TrajectorySegmentFilterOverride"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Use a different segment filter for specific values, e.g. a subject subtype or patrol type. Values without an override use the filter above. Leave empty unless the workflow supports per-type filtering.",
+          "ecoscope:advanced": true,
+          "title": "Filter Overrides"
         }
       },
       "required": [],
@@ -218,17 +227,6 @@
           "additionalProperties": false,
           "properties": {
             "model": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/LinearTrendModel"
-                },
-                {
-                  "$ref": "#/$defs/GamTrendModel"
-                },
-                {
-                  "$ref": "#/$defs/GammTrendModel"
-                }
-              ],
               "default": {
                 "model": "gam",
                 "family_settings": {
@@ -245,7 +243,26 @@
                   "random_seed": null
                 }
               },
-              "title": "Model"
+              "discriminator": {
+                "mapping": {
+                  "gam": "#/$defs/GamTrendModel",
+                  "gamm": "#/$defs/GammTrendModel",
+                  "linear": "#/$defs/LinearTrendModel"
+                },
+                "propertyName": "model"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/LinearTrendModel"
+                },
+                {
+                  "$ref": "#/$defs/GamTrendModel"
+                },
+                {
+                  "$ref": "#/$defs/GammTrendModel"
+                }
+              ],
+              "title": "Trend Model"
             }
           },
           "type": "object",
@@ -455,6 +472,24 @@
       "title": "TrajectorySegmentFilter",
       "type": "object"
     },
+    "TrajectorySegmentFilterOverride": {
+      "properties": {
+        "key": {
+          "title": "Value",
+          "type": "string"
+        },
+        "filter": {
+          "$ref": "#/$defs/TrajectorySegmentFilter",
+          "title": "Filter"
+        }
+      },
+      "required": [
+        "key",
+        "filter"
+      ],
+      "title": "TrajectorySegmentFilterOverride",
+      "type": "object"
+    },
     "AddInterceptSettings": {
       "properties": {
         "add_intercept": {
@@ -474,18 +509,11 @@
         "model": {
           "const": "gam",
           "default": "gam",
-          "enum": [
-            "gam"
-          ],
           "title": "Model",
           "type": "string"
         },
         "family_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammFamilySettings"
-            }
-          ],
+          "$ref": "#/$defs/GammFamilySettings",
           "default": {
             "family": "gaussian"
           },
@@ -493,11 +521,7 @@
           "title": "Distribution Family"
         },
         "spline_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammSplineSettings"
-            }
-          ],
+          "$ref": "#/$defs/GammSplineSettings",
           "default": {
             "degree_of_freedom": 10
           },
@@ -505,11 +529,7 @@
           "title": "Spline Shape"
         },
         "mcmc_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammMcmcSettings"
-            }
-          ],
+          "$ref": "#/$defs/GammMcmcSettings",
           "default": {
             "inference_method": "mcmc",
             "draws": 500,
@@ -631,18 +651,11 @@
         "model": {
           "const": "gamm",
           "default": "gamm",
-          "enum": [
-            "gamm"
-          ],
           "title": "Model",
           "type": "string"
         },
         "family_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammFamilySettings"
-            }
-          ],
+          "$ref": "#/$defs/GammFamilySettings",
           "default": {
             "family": "gaussian"
           },
@@ -650,11 +663,7 @@
           "title": "Distribution Family"
         },
         "spline_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammSplineSettings"
-            }
-          ],
+          "$ref": "#/$defs/GammSplineSettings",
           "default": {
             "degree_of_freedom": 10
           },
@@ -662,11 +671,7 @@
           "title": "Spline Shape"
         },
         "mcmc_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/GammMcmcSettings"
-            }
-          ],
+          "$ref": "#/$defs/GammMcmcSettings",
           "default": {
             "inference_method": "mcmc",
             "draws": 500,
@@ -687,18 +692,11 @@
         "model": {
           "const": "linear",
           "default": "linear",
-          "enum": [
-            "linear"
-          ],
           "title": "Model",
           "type": "string"
         },
         "intercept_settings": {
-          "allOf": [
-            {
-              "$ref": "#/$defs/AddInterceptSettings"
-            }
-          ],
+          "$ref": "#/$defs/AddInterceptSettings",
           "default": {
             "add_intercept": true
           },
@@ -731,6 +729,12 @@
           "include_subject_additional"
         ]
       }
+    },
+    "subject_traj": {
+      "ui:order": [
+        "trajectory_segment_filter",
+        "trajectory_segment_filter_overrides"
+      ]
     },
     "Trend Analysis": {
       "ui:order": [
