@@ -5,12 +5,18 @@
 
 ```yaml
 # fingerprint:
-artifacts_sha256_basic: 5c5279ecf4489c1afb96cd88657842dc7e2b4b301804dd7e22d48dd31990fc69
-artifacts_sha256_strict: 0f3d651ed8502ebbb49b03aa83af76bf4d77a1f98352e538e927802e69e4049d
+artifacts_sha256_basic: 8e33c560ad8ab222e497cd1cce8dddf6c1b17f9fbd2ab3d4333ea2b972bb92de
+artifacts_sha256_strict: b734292daadbe12bad47b0ac2d449b4d2c6e2231b8fafc278f1e7d9f47cb4be5
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
-  version: {version: ==2.25.3}
+  version: {version: ==2.45.0}
+- channel: https://repo.prefix.dev/ecoscope-workflows-custom/
+  name: ecoscope-workflows-ext-custom
+  version: {version: ==0.3.2}
+- channel: conda-forge
+  name: pydeck
+  version: {version: ==0.9.2}
 - channel: conda-forge
   name: arviz
   version: {version: ==1.3.0}
@@ -19,15 +25,16 @@ installed_requirements:
   version: {version: ==1.3.2}
 - channel: conda-forge
   name: bambi
-  version: {version: ==0.21.0}
+  version: {version: ==0.22.0}
 - channel: conda-forge
   name: pymc
-  version: {version: ==6.3.1}
-params_sha256: 07182b2688381cee4820aba0727058b8270a2a6f653bc283c1d031fb391a808a
-spec_sha256: 6db3a015836a663febf849b1bc88007bedcc3cf73e8264d299ddcd9a77654a31
+  version: {version: ==6.4.0}
+params_sha256: 22324937f2fe84fabbb8288722248a2729dfd52844ba3b3d50d475f77639e989
+spec_sha256: b24fcd408d4914f52e8535534cc2afc18e24c47d6bdef398c5d7006df315418b
 
 ```
 
 # ecoscope-workflows-speedmap-workflow
 
 ![](graph.png)
+

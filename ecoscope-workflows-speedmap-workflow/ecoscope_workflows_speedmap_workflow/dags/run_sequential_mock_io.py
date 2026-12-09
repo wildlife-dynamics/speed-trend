@@ -589,6 +589,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=None,
             sanitize=True,
             filename_prefix="speed_trends",
             filetypes=["parquet"],
@@ -951,6 +952,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         )
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=None,
             sanitize=True,
             filename_prefix="trend_predictions",
             filetypes=["parquet"],
@@ -973,6 +975,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             unpack_depth=1,
         )
         .partial(
+            output_type="html",
             current_value_column="y",
             time_column="time",
             current_value_title="Observed Mean Speed",
