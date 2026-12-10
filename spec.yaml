@@ -1,5 +1,51 @@
 id: speedmap
 
+metadata:
+  name: Speed Trend
+  description: >-
+    Fits a trend model (Linear, GAM, or GAMM) to the mean movement speed of a subject group's
+    tracks over time, for the whole group or one view per subject, subtype or sex. Outputs a
+    speed trend chart, a table of the fitted model parameters, and the trend data as files.
+  maintainers:
+    - name: Zakariya Husayn
+      email: zakariya@wildlifedynamics.com
+      role: owner
+    - name: Yun Wu
+      email: yun@wildlifedynamics.com
+      role: reviewer
+  outputs:
+    - name: Speed Trend Dashboard
+      type: dashboard
+      description: >-
+        A dashboard with the speed trend chart and the model parameters table, one view per
+        group.
+      indicators:
+        - name: Mean Speed
+    - name: Speed Trend Plot
+      type: plot
+      description: >-
+        Mean speed (km/h) over time with the fitted trend line.
+      indicators:
+        - name: Mean Speed
+    - name: Model Parameters
+      type: plot
+      description: >-
+        A table of the fitted trend model's parameters.
+      indicators:
+        - name: Mean Speed
+    - name: Speed Trend Data
+      type: file
+      description: >-
+        The binned mean speeds and fitted trend values as files.
+      indicators:
+        - name: Mean Speed
+  license: BSD-3-Clause
+  repository: https://github.com/wildlife-dynamics/speed-trend
+  documentation: https://github.com/wildlife-dynamics/speed-trend#readme
+  readme: README.md
+  keywords: [speed, movement, trend, gam, gamm, telemetry]
+  thumbnail: resources/thumbnail.png
+
 requirements:
   - name: ecoscope-platform
     version: ">=2.45.0,<3.0.0"
