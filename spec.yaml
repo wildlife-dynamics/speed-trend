@@ -105,6 +105,8 @@ rjsf-overrides:
     # predictable starting point than GAMM's combined-fit random effect.
     # Switch to GAMM when you want every group pooled into one fit (see
     # the module docstring in ecoscope.platform.tasks.analysis._trend_analysis).
+    # wt-compiler 0.12 surfaces the task's Field title "Trend Model"; keep the pre-upgrade label.
+    Trend Analysis.properties.trend_model.properties.model.title: "Model"
     Trend Analysis.properties.trend_model.properties.model.default:
       model: "gam"
       family_settings:
@@ -129,7 +131,9 @@ rjsf-overrides:
     # (GAM lost GLM's old smoothing_settings/bounds_settings when it moved
     # to PyMC/Bambi, same machinery as GAMM minus the per-site random
     # effect).
-    Trend Analysis.trend_model.model.anyOf:
+    # wt-compiler 0.12 emits the trend model as a discriminated oneOf, so these
+    # per-variant ui entries sit under oneOf, in TrendModel union order (Linear, GAM, GAMM).
+    Trend Analysis.trend_model.model.oneOf:
       - ui:options:
           label: false
         model:
@@ -267,6 +271,8 @@ workflow:
     task: relocations_to_trajectory
     partial:
       relocations: ${{ workflow.subject_reloc.return }}
+      # New in ecoscope-platform 2.45; hidden from the form on purpose.
+      trajectory_segment_filter_overrides: null
 
   - name: ""
     id: traj_add_temporal_index
