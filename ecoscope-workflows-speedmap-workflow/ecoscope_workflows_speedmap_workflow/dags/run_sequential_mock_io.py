@@ -342,7 +342,11 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
-        .partial(relocations=subject_reloc, **(params.get("subject_traj") or {}))
+        .partial(
+            relocations=subject_reloc,
+            trajectory_segment_filter_overrides=None,
+            **(params.get("subject_traj") or {}),
+        )
         .call()
     )
 
