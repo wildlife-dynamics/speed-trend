@@ -29,3 +29,5 @@ trend_model:
 
 chart_widget_title:
   var: Speed Trend Plot
+file_format:
+  vars: ["parquet"]

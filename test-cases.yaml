@@ -33,6 +33,8 @@ all-grouper:
           degree: 2
     chart_widget_title:
       var: Speed Trend Plot
+    file_format:
+      vars: ["parquet"]
 
 value-grouper:
   name: Value Grouper
@@ -64,3 +66,5 @@ value-grouper:
           degree_of_freedom: 3
     chart_widget_title:
       var: Speed Trend Plot
+    file_format:
+      vars: ["parquet"]
