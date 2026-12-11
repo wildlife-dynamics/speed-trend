@@ -5,8 +5,8 @@
 
 ```yaml
 # fingerprint:
-artifacts_sha256_basic: 28db7ab07bea9200ae5d70646bca362254054cf442496be8220901460f18d4d0
-artifacts_sha256_strict: 7b6ed0ec5acf54b5d7a93992c7515d635afd885522d9745379424ad429328f8c
+artifacts_sha256_basic: 34bae1c1761f85ebdd767dcfe88791b858f57b5ce6cafdbb92e6851381942224
+artifacts_sha256_strict: 530dc24451fc4597de8f59a43c3068ace6556fe286dd78fc56462a303eb388e7
 installed_requirements:
 - channel: https://repo.prefix.dev/ecoscope-workflows/
   name: ecoscope-platform
@@ -29,8 +29,8 @@ installed_requirements:
 - channel: conda-forge
   name: pymc
   version: {version: ==6.4.0}
-params_sha256: 0098a553ebc1448fe0bca5a61469bbd5770413f2ddcdc966b8ecbfecb72401b2
-spec_sha256: b1988e1484ef5c726a993172735b9062a4f977b55a586a876e676997d920a5d9
+params_sha256: 55574fa52265a627f7581aaa01a386a6e84f686cdfa4fcccc28ee1a7943a09eb
+spec_sha256: 3da3bb33f641d6859bb5602363de8a75f0941a16e6cd7c7089303be52c81c145
 
 ```
 

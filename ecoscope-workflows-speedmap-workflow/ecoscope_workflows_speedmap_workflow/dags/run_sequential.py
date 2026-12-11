@@ -16,6 +16,9 @@ from ecoscope.platform.tasks.analysis._trend_analysis import (
     is_not_gamm_trend_model as is_not_gamm_trend_model,
 )
 from ecoscope.platform.tasks.config import concat_string_vars as concat_string_vars
+from ecoscope.platform.tasks.config import (
+    set_list_of_string_vars as set_list_of_string_vars,
+)
 from ecoscope.platform.tasks.config import set_string_var as set_string_var
 from ecoscope.platform.tasks.config import set_workflow_details as set_workflow_details
 from ecoscope.platform.tasks.filter import (
@@ -41,6 +44,9 @@ from ecoscope.platform.tasks.preprocessing import (
 )
 from ecoscope.platform.tasks.preprocessing import (
     relocations_to_trajectory as relocations_to_trajectory,
+)
+from ecoscope.platform.tasks.results import (
+    create_files_single_view as create_files_single_view,
 )
 from ecoscope.platform.tasks.results import (
     create_plot_widget_single_view as create_plot_widget_single_view,
@@ -564,29 +570,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=traj_named_for_trend)
     )
 
-    persist_speed_trend_data = (
-        task(persist_df_wrapper)
-        .validate()
-        .set_task_instance_id("persist_speed_trend_data")
-        .handle_errors()
-        .with_tracing()
-        .skipif(
-            conditions=[
-                never,
-            ],
-            unpack_depth=1,
-        )
-        .partial(
-            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
-            columns=None,
-            sanitize=True,
-            filename_prefix="speed_trends",
-            filetypes=["parquet"],
-            **(params.get("persist_speed_trend_data") or {}),
-        )
-        .mapvalues(argnames=["df"], argvalues=speed_trends)
-    )
-
     trend_model = (
         task(set_trend_model)
         .validate()
@@ -927,29 +910,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=trend_predictions_final)
     )
 
-    persist_trend_data = (
-        task(persist_df_wrapper)
-        .validate()
-        .set_task_instance_id("persist_trend_data")
-        .handle_errors()
-        .with_tracing()
-        .skipif(
-            conditions=[
-                never,
-            ],
-            unpack_depth=1,
-        )
-        .partial(
-            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
-            columns=None,
-            sanitize=True,
-            filename_prefix="trend_predictions",
-            filetypes=["parquet"],
-            **(params.get("persist_trend_data") or {}),
-        )
-        .mapvalues(argnames=["df"], argvalues=trend_time_cast)
-    )
-
     speed_trend_chart = (
         task(draw_historic_timeseries)
         .validate()
@@ -1075,6 +1035,101 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    file_format = (
+        task(set_list_of_string_vars)
+        .validate()
+        .set_task_instance_id("file_format")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                any_is_empty_df,
+                any_dependency_skipped,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("file_format") or {}))
+        .call()
+    )
+
+    persist_speed_trend_data = (
+        task(persist_df_wrapper)
+        .validate()
+        .set_task_instance_id("persist_speed_trend_data")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                never,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=None,
+            sanitize=True,
+            filename_prefix="speed_trends",
+            filetypes=file_format,
+            **(params.get("persist_speed_trend_data") or {}),
+        )
+        .mapvalues(argnames=["df"], argvalues=speed_trends)
+    )
+
+    persist_trend_data = (
+        task(persist_df_wrapper)
+        .validate()
+        .set_task_instance_id("persist_trend_data")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                never,
+            ],
+            unpack_depth=1,
+        )
+        .partial(
+            root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
+            columns=None,
+            sanitize=True,
+            filename_prefix="trend_predictions",
+            filetypes=file_format,
+            **(params.get("persist_trend_data") or {}),
+        )
+        .mapvalues(argnames=["df"], argvalues=trend_time_cast)
+    )
+
+    speed_trend_files = (
+        task(create_files_single_view)
+        .validate()
+        .set_task_instance_id("speed_trend_files")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                never,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("speed_trend_files") or {}))
+        .map(argnames=["view", "files"], argvalues=persist_speed_trend_data)
+    )
+
+    trend_files = (
+        task(create_files_single_view)
+        .validate()
+        .set_task_instance_id("trend_files")
+        .handle_errors()
+        .with_tracing()
+        .skipif(
+            conditions=[
+                never,
+            ],
+            unpack_depth=1,
+        )
+        .partial(**(params.get("trend_files") or {}))
+        .map(argnames=["view", "files"], argvalues=persist_trend_data)
+    )
+
     speedmap_dashboard = (
         task(gather_dashboard)
         .validate()
@@ -1093,6 +1148,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             time_range=time_range,
             widgets=[grouped_speed_trend, grouped_fit_summary_widget],
             groupers=resolved_groupers,
+            files=[speed_trend_files, trend_files],
             **(params.get("speedmap_dashboard") or {}),
         )
         .call()

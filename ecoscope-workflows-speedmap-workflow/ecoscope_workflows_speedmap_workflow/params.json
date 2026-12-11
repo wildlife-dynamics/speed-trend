@@ -209,6 +209,23 @@
       ],
       "type": "object",
       "title": ""
+    },
+    "file_format": {
+      "additionalProperties": false,
+      "properties": {
+        "vars": {
+          "items": {
+            "type": "string"
+          },
+          "title": "",
+          "type": "array"
+        }
+      },
+      "required": [
+        "vars"
+      ],
+      "type": "object",
+      "title": "Download File Format"
     }
   },
   "$defs": {
@@ -621,7 +638,8 @@
       "subject_traj",
       "trend_bucket",
       "trend_model",
-      "chart_widget_title"
+      "chart_widget_title",
+      "file_format"
     ]
   },
   "additionalProperties": false

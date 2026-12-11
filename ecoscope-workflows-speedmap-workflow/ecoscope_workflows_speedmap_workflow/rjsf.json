@@ -276,6 +276,32 @@
           "title": ""
         }
       }
+    },
+    "file_format": {
+      "additionalProperties": false,
+      "properties": {
+        "vars": {
+          "items": {
+            "type": "string",
+            "enum": [
+              "csv",
+              "parquet"
+            ]
+          },
+          "title": " ",
+          "type": "array",
+          "default": [
+            "parquet"
+          ],
+          "uniqueItems": true,
+          "description": "File formats for the data tables in the Files tab. Parquet is compact and works with Python, R and GIS tools; CSV opens in Excel or Google Sheets."
+        }
+      },
+      "required": [
+        "vars"
+      ],
+      "type": "object",
+      "title": "Download File Format"
     }
   },
   "$defs": {
@@ -774,7 +800,8 @@
       "Group Data",
       "subject_traj",
       "Trend Analysis",
-      "Dashboard"
+      "Dashboard",
+      "file_format"
     ]
   },
   "additionalProperties": false

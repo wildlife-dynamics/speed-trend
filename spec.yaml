@@ -165,6 +165,13 @@ rjsf-overrides:
         tune: null
         chains: 2
         random_seed: null
+    file_format.properties.vars.title: " "
+    file_format.properties.vars.default: ["parquet"]
+    file_format.properties.vars.uniqueItems: true
+    file_format.properties.vars.items.enum: ["csv", "parquet"]
+    file_format.properties.vars.description: >-
+      File formats for the data tables in the Files tab. Parquet is compact and works with
+      Python, R and GIS tools; CSV opens in Excel or Google Sheets.
   uiSchema:
     # Hide each variant's own redundant fieldset title (repeats what the
     # Trend Model dropdown itself already shows selected), each wrapper
@@ -428,23 +435,6 @@ workflow:
           argvalues: ${{ workflow.traj_named_for_trend.return }}
 
       - name: ""
-        id: persist_speed_trend_data
-        task: persist_df_wrapper
-        skipif:
-          conditions:
-            - never
-        partial:
-          root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-          columns: null
-          sanitize: true
-          filename_prefix: speed_trends
-          filetypes:
-            - parquet
-        mapvalues:
-          argnames: df
-          argvalues: ${{ workflow.speed_trends.return }}
-
-      - name: ""
         id: trend_model
         task: set_trend_model
 
@@ -646,23 +636,6 @@ workflow:
           argnames: df
           argvalues: ${{ workflow.trend_predictions_final.return }}
 
-      - name: ""
-        id: persist_trend_data
-        task: persist_df_wrapper
-        skipif:
-          conditions:
-            - never
-        partial:
-          root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-          columns: null
-          sanitize: true
-          filename_prefix: trend_predictions
-          filetypes:
-            - parquet
-        mapvalues:
-          argnames: df
-          argvalues: ${{ workflow.trend_time_cast.return }}
-
       - name: Trend Chart
         id: speed_trend_chart
         task: draw_historic_timeseries
@@ -738,6 +711,62 @@ workflow:
     partial:
       widgets: ${{ workflow.fit_summary_widget.return }}
 
+  - name: Download File Format
+    id: file_format
+    task: set_list_of_string_vars
+
+  - name: ""
+    id: persist_speed_trend_data
+    task: persist_df_wrapper
+    skipif:
+      conditions:
+        - never
+    partial:
+      root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+      columns: null
+      sanitize: true
+      filename_prefix: speed_trends
+      filetypes: ${{ workflow.file_format.return }}
+    mapvalues:
+      argnames: df
+      argvalues: ${{ workflow.speed_trends.return }}
+
+  - name: ""
+    id: persist_trend_data
+    task: persist_df_wrapper
+    skipif:
+      conditions:
+        - never
+    partial:
+      root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+      columns: null
+      sanitize: true
+      filename_prefix: trend_predictions
+      filetypes: ${{ workflow.file_format.return }}
+    mapvalues:
+      argnames: df
+      argvalues: ${{ workflow.trend_time_cast.return }}
+
+  - name: ""
+    id: speed_trend_files
+    task: create_files_single_view
+    skipif:
+      conditions:
+        - never
+    map:
+      argnames: [view, files]
+      argvalues: ${{ workflow.persist_speed_trend_data.return }}
+
+  - name: ""
+    id: trend_files
+    task: create_files_single_view
+    skipif:
+      conditions:
+        - never
+    map:
+      argnames: [view, files]
+      argvalues: ${{ workflow.persist_trend_data.return }}
+
   - name: ""
     id: speedmap_dashboard
     task: gather_dashboard
@@ -748,3 +777,6 @@ workflow:
         - ${{ workflow.grouped_speed_trend.return }}
         - ${{ workflow.grouped_fit_summary_widget.return }}
       groupers: ${{ workflow.resolved_groupers.return }}
+      files:
+        - ${{ workflow.speed_trend_files.return }}
+        - ${{ workflow.trend_files.return }}
