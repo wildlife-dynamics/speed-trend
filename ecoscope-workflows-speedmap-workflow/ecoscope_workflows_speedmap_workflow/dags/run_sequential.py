@@ -102,7 +102,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("workflow_details")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -110,6 +109,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("workflow_details") or {}))
         .call()
     )
@@ -119,7 +119,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("time_range")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -127,6 +126,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(time_format="%d %b %Y %H:%M:%S %Z", **(params.get("time_range") or {}))
         .call()
     )
@@ -136,7 +136,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("get_timezone")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -144,6 +143,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(time_range=time_range, **(params.get("get_timezone") or {}))
         .call()
     )
@@ -153,7 +153,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("er_client_name")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -161,6 +160,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("er_client_name") or {}))
         .call()
     )
@@ -170,7 +170,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("subject_obs")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -178,6 +177,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=er_client_name,
             time_range=time_range,
@@ -195,7 +195,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("convert_to_user_timezone")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -203,6 +202,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=subject_obs,
             timezone=get_timezone,
@@ -212,12 +212,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del get_timezone, subject_obs
+
     groupers = (
         task(set_groupers)
         .validate()
         .set_task_instance_id("groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -225,6 +226,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("groupers") or {}))
         .call()
     )
@@ -234,7 +236,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("spatial_group_ids")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -242,6 +243,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(groupers=groupers, **(params.get("spatial_group_ids") or {}))
         .call()
     )
@@ -251,7 +253,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("fetch_spatial_feature_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -259,18 +260,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             client=er_client_name, **(params.get("fetch_spatial_feature_groups") or {})
         )
         .map(argnames=["spatial_features_group_name"], argvalues=spatial_group_ids)
     )
 
+    del er_client_name, spatial_group_ids
+
     resolved_groupers = (
         task(resolve_spatial_feature_groups_for_spatial_groupers)
         .validate()
         .set_task_instance_id("resolved_groupers")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -278,6 +281,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=groupers,
             spatial_feature_groups=fetch_spatial_feature_groups,
@@ -286,12 +290,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del groupers, fetch_spatial_feature_groups
+
     subject_reloc = (
         task(process_relocations)
         .validate()
         .set_task_instance_id("subject_reloc")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -299,6 +304,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             observations=convert_to_user_timezone,
             relocs_columns=[
@@ -320,12 +326,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del convert_to_user_timezone
+
     subject_traj = (
         task(relocations_to_trajectory)
         .validate()
         .set_task_instance_id("subject_traj")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -333,6 +340,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             relocations=subject_reloc,
             trajectory_segment_filter_overrides=None,
@@ -341,12 +349,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del subject_reloc
+
     traj_add_temporal_index = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("traj_add_temporal_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -354,6 +363,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=subject_traj,
             time_col="segment_start",
@@ -365,12 +375,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del subject_traj
+
     traj_add_spatial_index = (
         task(add_spatial_index)
         .validate()
         .set_task_instance_id("traj_add_spatial_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -378,6 +389,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             gdf=traj_add_temporal_index,
             groupers=resolved_groupers,
@@ -386,12 +398,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_add_temporal_index
+
     rename_traj_columns = (
         task(map_columns)
         .validate()
         .set_task_instance_id("rename_traj_columns")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -399,6 +412,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=traj_add_spatial_index,
             drop_columns=[],
@@ -415,12 +429,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del traj_add_spatial_index
+
     split_subject_traj_groups = (
         task(split_groups)
         .validate()
         .set_task_instance_id("split_subject_traj_groups")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -428,6 +443,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             df=rename_traj_columns,
             groupers=resolved_groupers,
@@ -436,12 +452,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del rename_traj_columns
+
     trend_bucket = (
         task(set_string_var)
         .validate()
         .set_task_instance_id("trend_bucket")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -449,6 +466,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("trend_bucket") or {}))
         .call()
     )
@@ -458,7 +476,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("trend_bucket_column")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -466,6 +483,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             values=["TemporalGrouper_", trend_bucket],
             **(params.get("trend_bucket_column") or {}),
@@ -478,7 +496,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("traj_add_month_index")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -486,6 +503,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             time_col="segment_start",
             groupers=[{"temporal_index": trend_bucket}],
@@ -496,12 +514,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=split_subject_traj_groups)
     )
 
+    del split_subject_traj_groups, trend_bucket
+
     traj_named_for_trend = (
         task(rename_value_grouper_columns_to_name)
         .validate()
         .set_task_instance_id("traj_named_for_trend")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -509,18 +528,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers=resolved_groupers, **(params.get("traj_named_for_trend") or {})
         )
         .mapvalues(argnames=["df"], argvalues=traj_add_month_index)
     )
 
+    del traj_add_month_index
+
     trend_groupby_cols = (
         task(trend_groupby_columns)
         .validate()
         .set_task_instance_id("trend_groupby_cols")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -528,6 +549,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             bucket_column=trend_bucket_column,
             groupers=resolved_groupers,
@@ -536,12 +558,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del trend_bucket_column
+
     speed_trends = (
         task(summarize_df)
         .validate()
         .set_task_instance_id("speed_trends")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -549,6 +572,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             summary_params=[
                 {
@@ -570,12 +594,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=traj_named_for_trend)
     )
 
+    del traj_named_for_trend, trend_groupby_cols
+
     trend_model = (
         task(set_trend_model)
         .validate()
         .set_task_instance_id("trend_model")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -583,6 +608,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("trend_model") or {}))
         .call()
     )
@@ -592,7 +618,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("trend_fit")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -601,6 +626,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             time_column="period_start",
             value_column="mean_speed_kmhr",
@@ -615,7 +641,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("trend_predictions")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -623,6 +648,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             time_column="time",
             value_column="value",
@@ -638,7 +664,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("speed_trends_combined")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -646,6 +671,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             dfs=speed_trends,
             ensure_columns=["period_start", "mean_speed_kmhr", "name"],
@@ -660,7 +686,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("trend_fit_combined")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -669,6 +694,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             dataframe=speed_trends_combined,
             time_column="period_start",
@@ -679,12 +705,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del speed_trends_combined
+
     trend_predictions_gamm = (
         task(predict_trend_model)
         .validate()
         .set_task_instance_id("trend_predictions_gamm")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -692,6 +719,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             model_params=trend_fit_combined,
             time_column="period_start",
@@ -708,7 +736,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("trend_fit_summary")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -717,16 +744,18 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(model=trend_model, **(params.get("trend_fit_summary") or {}))
         .mapvalues(argnames=["model_params"], argvalues=trend_fit)
     )
+
+    del trend_fit
 
     trend_fit_summary_gamm = (
         task(get_trend_model_fit_summary)
         .validate()
         .set_task_instance_id("trend_fit_summary_gamm")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -735,6 +764,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             model_params=trend_fit_combined,
             model=trend_model,
@@ -743,12 +773,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["dataframe"], argvalues=speed_trends)
     )
 
+    del trend_model, trend_fit_combined
+
     trend_fit_summary_merged = (
         task(groupbykey_passthrough_skip)
         .validate()
         .set_task_instance_id("trend_fit_summary_merged")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -756,6 +787,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             iterables=[trend_fit_summary, trend_fit_summary_gamm],
             **(params.get("trend_fit_summary_merged") or {}),
@@ -763,12 +795,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del trend_fit_summary, trend_fit_summary_gamm
+
     trend_fit_summary_final = (
         task(concat_dataframes)
         .validate()
         .set_task_instance_id("trend_fit_summary_final")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -776,6 +809,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             ensure_columns=[],
             reset_index=True,
@@ -784,12 +818,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["dfs"], argvalues=trend_fit_summary_merged)
     )
 
+    del trend_fit_summary_merged
+
     trend_fit_summary_table = (
         task(draw_table)
         .validate()
         .set_task_instance_id("trend_fit_summary_table")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -797,6 +832,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             columns=None,
             table_config={
@@ -810,12 +846,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["dataframe"], argvalues=trend_fit_summary_final)
     )
 
+    del trend_fit_summary_final
+
     persist_fit_summary_table = (
         task(persist_text)
         .validate()
         .set_task_instance_id("persist_fit_summary_table")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -823,6 +860,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             **(params.get("persist_fit_summary_table") or {}),
@@ -830,28 +868,31 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["text"], argvalues=trend_fit_summary_table)
     )
 
+    del trend_fit_summary_table
+
     fit_summary_widget = (
         task(create_plot_widget_single_view)
         .validate()
         .set_task_instance_id("fit_summary_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(title="Model Parameters", **(params.get("fit_summary_widget") or {}))
         .map(argnames=["view", "data"], argvalues=persist_fit_summary_table)
     )
+
+    del persist_fit_summary_table
 
     trend_predictions_merged = (
         task(groupbykey_passthrough_skip)
         .validate()
         .set_task_instance_id("trend_predictions_merged")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -859,6 +900,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             iterables=[trend_predictions, trend_predictions_gamm],
             **(params.get("trend_predictions_merged") or {}),
@@ -866,12 +908,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del trend_predictions, trend_predictions_gamm
+
     trend_predictions_final = (
         task(concat_dataframes)
         .validate()
         .set_task_instance_id("trend_predictions_final")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -879,6 +922,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             ensure_columns=[],
             reset_index=True,
@@ -887,12 +931,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["dfs"], argvalues=trend_predictions_merged)
     )
 
+    del trend_predictions_merged
+
     trend_time_cast = (
         task(add_temporal_index)
         .validate()
         .set_task_instance_id("trend_time_cast")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -900,6 +945,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             groupers={},
             time_col="time",
@@ -910,12 +956,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=trend_predictions_final)
     )
 
+    del trend_predictions_final
+
     speed_trend_chart = (
         task(draw_historic_timeseries)
         .validate()
         .set_task_instance_id("speed_trend_chart")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -923,6 +970,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             output_type="html",
             current_value_column="y",
@@ -950,7 +998,6 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("persist_speed_trend_chart")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -958,6 +1005,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             **(params.get("persist_speed_trend_chart") or {}),
@@ -965,12 +1013,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["text"], argvalues=speed_trend_chart)
     )
 
+    del speed_trend_chart
+
     chart_widget_title = (
         task(set_string_var)
         .validate()
         .set_task_instance_id("chart_widget_title")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -978,6 +1027,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("chart_widget_title") or {}))
         .call()
     )
@@ -987,47 +1037,51 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("speed_trend_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(title=chart_widget_title, **(params.get("speed_trend_widget") or {}))
         .map(argnames=["view", "data"], argvalues=persist_speed_trend_chart)
     )
+
+    del persist_speed_trend_chart, chart_widget_title
 
     grouped_speed_trend = (
         task(merge_widget_views)
         .validate()
         .set_task_instance_id("grouped_speed_trend")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             widgets=speed_trend_widget, **(params.get("grouped_speed_trend") or {})
         )
         .call()
     )
 
+    del speed_trend_widget
+
     grouped_fit_summary_widget = (
         task(merge_widget_views)
         .validate()
         .set_task_instance_id("grouped_fit_summary_widget")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             widgets=fit_summary_widget,
             **(params.get("grouped_fit_summary_widget") or {}),
@@ -1035,12 +1089,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .call()
     )
 
+    del fit_summary_widget
+
     file_format = (
         task(set_list_of_string_vars)
         .validate()
         .set_task_instance_id("file_format")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1048,6 +1103,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("file_format") or {}))
         .call()
     )
@@ -1057,13 +1113,13 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .validate()
         .set_task_instance_id("persist_speed_trend_data")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             columns=None,
@@ -1075,18 +1131,20 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=speed_trends)
     )
 
+    del speed_trends
+
     persist_trend_data = (
         task(persist_df_wrapper)
         .validate()
         .set_task_instance_id("persist_trend_data")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             root_path=os.environ["ECOSCOPE_WORKFLOWS_RESULTS"],
             columns=None,
@@ -1098,44 +1156,49 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
         .mapvalues(argnames=["df"], argvalues=trend_time_cast)
     )
 
+    del trend_time_cast, file_format
+
     speed_trend_files = (
         task(create_files_single_view)
         .validate()
         .set_task_instance_id("speed_trend_files")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("speed_trend_files") or {}))
         .map(argnames=["view", "files"], argvalues=persist_speed_trend_data)
     )
+
+    del persist_speed_trend_data
 
     trend_files = (
         task(create_files_single_view)
         .validate()
         .set_task_instance_id("trend_files")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 never,
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(**(params.get("trend_files") or {}))
         .map(argnames=["view", "files"], argvalues=persist_trend_data)
     )
+
+    del persist_trend_data
 
     speedmap_dashboard = (
         task(gather_dashboard)
         .validate()
         .set_task_instance_id("speedmap_dashboard")
         .handle_errors()
-        .with_tracing()
         .skipif(
             conditions=[
                 any_is_empty_df,
@@ -1143,6 +1206,7 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             ],
             unpack_depth=1,
         )
+        .with_tracing()
         .partial(
             details=workflow_details,
             time_range=time_range,
@@ -1152,6 +1216,16 @@ def main(params: dict[str, Any], validate_params_schema: bool = True):
             **(params.get("speedmap_dashboard") or {}),
         )
         .call()
+    )
+
+    del (
+        workflow_details,
+        time_range,
+        resolved_groupers,
+        grouped_speed_trend,
+        grouped_fit_summary_widget,
+        speed_trend_files,
+        trend_files,
     )
 
     return speedmap_dashboard

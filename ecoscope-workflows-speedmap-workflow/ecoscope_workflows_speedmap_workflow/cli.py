@@ -2,6 +2,7 @@
 
 
 import json
+import logging
 import os
 import signal
 import sys
@@ -28,6 +29,19 @@ def _exit_on_sigterm(signum: int, frame: Any) -> None:
     raise SystemExit(128 + signum)
 
 
+def _log_to_stderr(logger_name: str) -> None:
+    # This CLI configures no logging, and once any library adds a root handler,
+    # logging's last-resort stderr output stops: a failed run would log nothing.
+    logger = logging.getLogger(logger_name)
+    if not logger.handlers:
+        handler = logging.StreamHandler(sys.stderr)
+        handler.setFormatter(
+            logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+        )
+        logger.addHandler(handler)
+        logger.propagate = False
+
+
 def _flush_spans() -> None:
     from opentelemetry import trace
 
@@ -35,6 +49,38 @@ def _flush_spans() -> None:
     force_flush = getattr(trace.get_tracer_provider(), "force_flush", None)
     if force_flush is not None:
         force_flush(timeout_millis=SPAN_FLUSH_TIMEOUT_MILLIS)
+
+
+# Copies of wt_runner.app's helpers: a compiled workflow may resolve an older wt-task,
+# so the template can't import new library code.
+def _data_source_providers(keys: Any) -> str:
+    prefix = "ECOSCOPE_WORKFLOWS__CONNECTIONS__"
+    pairs: dict[str, None] = {}
+    for key in keys:
+        if not key.startswith(prefix):
+            continue
+        parts = key[len(prefix) :].split("__")
+        if len(parts) >= 3:
+            pairs[f"{parts[0].lower()}:{parts[1]}"] = None
+    return ",".join(pairs)
+
+
+def _earthranger_providers(env: Any) -> str:
+    prefix = "ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHRANGER__"
+    global_flag = env.get("USE_EARTHRANGER_WAREHOUSE_API")
+    names: dict[str, None] = {}
+    for key in env:
+        parts = key[len(prefix) :].split("__")
+        if key.startswith(prefix) and len(parts) >= 2:
+            names[parts[0]] = None
+    providers = []
+    for name in names:
+        flag = env.get(f"{prefix}{name}__USE_WAREHOUSE", global_flag)
+        if flag is not None:
+            providers.append(
+                f"{name}:{'warehouse' if flag.lower() == 'true' else 'api'}"
+            )
+    return ",".join(providers)
 
 
 def _release_version() -> str:
@@ -132,6 +178,8 @@ def run(
     from .dispatch import dispatch
     from .metadata import load_params_schema
 
+    _log_to_stderr(dispatch.__module__)
+
     # Validate that exactly one of --config-file or --config-json is provided
     if (config_file is not None and config_json is not None) or (
         config_file is None and config_json is None
@@ -194,6 +242,8 @@ def run(
                 "config.time_range": json.dumps(params.get("time_range", "")),
                 "config.groupers": json.dumps(params.get("groupers", "")),
                 "version": _version,
+                "data_source.providers": _data_source_providers(os.environ),
+                "data_source.earthranger_providers": _earthranger_providers(os.environ),
             }
             with tracer.start_as_current_span(
                 f"{RELEASE_NAME}.cli", attributes=tracer_attributes
